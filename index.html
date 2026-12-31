@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#17365c">
+<title>PARA — Phase Academy Reading Assistant</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{color-scheme:light;--ink:#172536;--muted:#657487;--line:#dce4ec;--blue:#245b91;--pale:#eef4fa;--green:#23845a}
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:760px;margin:auto;padding:14px 14px 32px}.hero{background:linear-gradient(125deg,#142b50,#326b91);color:white;border-radius:18px;padding:20px;margin-bottom:14px}
+.brand{font-size:12px;letter-spacing:2px;opacity:.8;font-weight:700}.logo{font-size:34px;font-weight:900;letter-spacing:1px;margin-top:4px}.subtitle{font-size:14px;opacity:.9}
+.panel{background:white;border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}.eyebrow{font-size:11px;color:var(--muted);font-weight:700;letter-spacing:1px}
+h2{font-size:21px;line-height:1.25;margin:5px 0 8px}h3{font-size:18px;margin:0 0 8px}.meta{font-size:12px;color:var(--muted)}
+.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}button,select{font:inherit}button{border:0;border-radius:10px;padding:10px 13px;font-weight:650;cursor:pointer}.primary{background:var(--blue);color:#fff}.secondary{background:white;border:1px solid var(--line);color:var(--ink)}button:disabled{opacity:.55;cursor:default}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}.tab{background:#fff;border:1px solid var(--line);font-size:13px;padding:10px 5px}.tab.active{background:var(--blue);border-color:var(--blue);color:white}
+.passage{font-size:16px;line-height:1.9}.passage p{margin:0 0 13px}.word{border-bottom:2px dotted #3784bc;font-weight:650;cursor:pointer}
+.note{background:var(--pale);padding:12px;border-radius:10px;font-size:13px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wordcard{background:white;border:1px solid var(--line);text-align:left}
+.question{padding:12px 0;border-bottom:1px solid var(--line)}.question:last-child{border:0}.qtitle{font-weight:650;font-size:14px}.choice{display:block;width:100%;text-align:left;background:white;border:1px solid var(--line);margin-top:7px;font-size:14px;font-weight:450}.choice.selected{border-color:#3784bc;background:#eef6fc}.choice.correct{border-color:var(--green);background:#eaf7f0}.choice.wrong{border-color:#c64d4d;background:#fff0f0}
+.hidden{display:none!important}.result{padding:13px;background:var(--pale);border-radius:10px;margin-top:12px}.score{font-size:23px;font-weight:800}.footer{text-align:center;color:var(--muted);font-size:11px;margin-top:18px}
+@media(min-width:600px){main{padding-top:24px}.passage{font-size:17px}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+ <div class="brand">PHASE ACADEMY • ENGLISH LEARNING</div>
+ <div class="logo">PARA</div>
+ <div class="subtitle">PHASE ACADEMY READING ASSISTANT</div>
+ <p class="subtitle">Read better. Understand deeply. Speak confidently.</p>
+</header>
+<section class="panel">
+ <div class="eyebrow">WELCOME TO PARA</div>
+ <h2 id="welcome">Your reading journey starts here.</h2>
+ <p class="meta">Test Run 01 • Grade 6 • Original moral story</p>
+ <div class="note">Read the story, listen to it, explore new words and answer the comprehension questions.</div>
+</section>
+<nav class="tabs">
+ <button class="tab active" data-tab="read">📖 Read</button>
+ <button class="tab" data-tab="vocab">🔤 Vocabulary</button>
+ <button class="tab" data-tab="quiz">📝 Test</button>
+</nav>
+<section id="read" class="panel">
+ <div class="eyebrow">GRADE 6 READING PASSAGE</div>
+ <h2>The Boy Who Learned to Be Honest</h2>
+ <div class="meta">Moral story • Approx. 3 minutes</div>
+ <div class="passage" id="story"></div>
+ <div class="controls">
+  <button class="primary" id="listen">▶ Listen to story</button>
+  <button class="secondary" id="pause">Ⅱ Pause</button>
+  <button class="secondary" id="stop">■ Stop</button>
+ </div>
+ <p class="meta">Tap an underlined word to see its meaning and hear its pronunciation.</p>
+ <div id="wordInfo" class="result hidden" aria-live="polite"></div>
+</section>
+<section id="vocab" class="panel hidden">
+ <h3>Vocabulary Builder</h3>
+ <p class="meta">Tap a word to learn its meaning and see an example.</p>
+ <div id="vocabList" class="grid"></div>
+ <div id="vocabInfo" class="result hidden"></div>
+</section>
+<section id="quiz" class="panel hidden">
+ <h3>Reading Comprehension Test</h3>
+ <p class="meta">Answer all 10 questions. Your score will appear when you submit.</p>
+ <div id="questions"></div>
+ <button class="primary" id="submit" style="width:100%;margin-top:12px">Submit and mark my test</button>
+ <div id="result" class="result hidden" aria-live="polite"></div>
+ <button class="secondary hidden" id="retry" style="width:100%;margin-top:8px">Try again</button>
+</section>
+<div class="footer">PARA • Phase Academy • Learn something new every day.</div>
+</main>
+<script>
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();if(tg.initDataUnsafe?.user?.first_name)document.getElementById('welcome').textContent='Welcome, '+tg.initDataUnsafe.user.first_name+'! Your reading journey starts here.';}
+const passage=[
+'Daniel was a hardworking student who wanted to make his parents proud. One Monday morning, his teacher announced that the class would have an important mathematics test on Friday. Daniel promised himself that he would prepare well. However, as the days passed, he spent more time playing with his friends than studying.',
+'On Friday, Daniel entered the classroom feeling nervous. When the teacher distributed the papers, he looked at the questions and realised that he could not answer many of them. His friend Samuel, who was sitting nearby, quietly pushed his answer sheet towards him. Daniel was tempted to copy the answers. He knew that doing so might help him get a good mark, but he also knew it was wrong.',
+'After a moment, Daniel moved the paper away. He decided to answer only the questions he understood. When the results were announced, he received a low mark. He felt disappointed and worried that his parents would be angry.',
+'That afternoon, Daniel explained everything to his grandfather. He expected a lecture, but his grandfather simply asked, “Would you rather receive a high mark through dishonesty or a low mark through your own effort?” Daniel lowered his head and answered, “I would rather be honest, Grandfather, but I should have prepared better.”',
+'His grandfather smiled. “A mistake can become a good teacher if you are willing to learn from it. A mark tells you how you performed today; your choices show the kind of person you are becoming.”',
+'From that day, Daniel made a study timetable and followed it carefully. He asked his teacher for help whenever he did not understand a lesson. In the next test, his mark improved. More importantly, he felt proud because he had earned it honestly. Daniel learned that success is not simply about getting the highest mark. It is also about having the courage to do what is right.'
+];
+const vocab=[
+['hardworking','Putting a lot of effort into your work.','Daniel was a hardworking student.'],
+['tempted','Feeling that you want to do something, especially something you know may be wrong.','He was tempted to copy the answers.'],
+['disappointed','Sad because something did not happen as hoped.','Daniel felt disappointed by his mark.'],
+['dishonesty','The act of not telling the truth or not behaving honestly.','Copying during a test is dishonesty.'],
+['effort','The energy and work used to do something.','She made an effort to improve.'],
+['courage','The ability to do something difficult or right despite fear.','It takes courage to admit a mistake.'],
+['timetable','A plan showing when activities will happen.','Daniel made a study timetable.'],
+['responsibility','A duty or something you should take care of.','Preparing for a test is a responsibility.']
+];
+const qs=[
+['Why did the teacher announce a mathematics test?',['To give the students a holiday','The class had an important test to take','To punish Daniel'],1],
+['Why was Daniel unable to answer many questions?',['He had not prepared well','He forgot his name','The test was too short'],0],
+['What did Samuel do during the test?',['He collected the papers','He gave Daniel a book','He pushed his answer sheet towards Daniel'],2],
+['Why did Daniel move the answer sheet away?',['He wanted to finish quickly','He knew copying was wrong','He did not like Samuel'],1],
+['How did Daniel feel when he received a low mark?',['Disappointed and worried','Excited and proud','Angry with his grandfather'],0],
+['What question did Daniel’s grandfather ask him?',['Whether he wanted a new school','Whether he preferred dishonest success or an honest low mark','Whether he wanted to stop studying'],1],
+['What did Daniel do after speaking to his grandfather?',['He stopped attending school','He blamed his friend','He made a study timetable and asked for help'],2],
+['What happened in Daniel’s next test?',['His mark improved','He copied again','He refused to take it'],0],
+['What does the grandfather mean by saying that a mistake can become a good teacher?',['Mistakes should always be hidden','We can learn from our mistakes','Mistakes are always someone else’s fault'],1],
+['Which statement best expresses the moral of the story?',['Winning is more important than honesty','Good marks are the only measure of success','Honesty and effort are part of true success'],2]
+];
+const $=id=>document.getElementById(id);let answers={},marked=false;
+function speak(t){if(!('speechSynthesis'in window)){alert('Text-to-speech is not supported in this browser.');return;}speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.86;speechSynthesis.speak(u);}
+function showWord(w,target){target.classList.remove('hidden');target.innerHTML='<b>'+w[0]+'</b><p>'+w[1]+'</p><p><i>Example:</i> '+w[2]+'</p><button class="secondary" data-say="'+w[0]+'">🔊 Hear pronunciation</button>';target.querySelector('[data-say]').onclick=()=>speak(w[0]);}
+$('story').innerHTML=passage.map(p=>'<p>'+p.split(/(\s+)/).map(t=>{let k=t.toLowerCase().replace(/[^a-z]/g,'');return vocab.some(v=>v[0]===k)?'<span class="word" data-word="'+k+'">'+t+'</span>':t;}).join('')+'</p>').join('');
+$('story').addEventListener('click',e=>{let el=e.target.closest('[data-word]');if(el)showWord(vocab.find(v=>v[0]===el.dataset.word),$('wordInfo'));});
+$('vocabList').innerHTML=vocab.map(v=>'<button class="wordcard" data-vocab="'+v[0]+'">'+v[0]+'<div class="meta">Tap for meaning</div></button>').join('');
+$('vocabList').addEventListener('click',e=>{let el=e.target.closest('[data-vocab]');if(el)showWord(vocab.find(v=>v[0]===el.dataset.vocab),$('vocabInfo'));});
+function drawQuestions(){ $('questions').innerHTML=qs.map((q,i)=>'<div class="question"><div class="qtitle">'+(i+1)+'. '+q[0]+'</div>'+q[1].map((a,j)=>'<button class="choice '+(answers[i]===j?'selected':'')+'" data-q="'+i+'" data-a="'+j+'" '+(marked?'disabled':'')+'>'+String.fromCharCode(65+j)+'. '+a+'</button>').join('')+'</div>').join('');}
+$('questions').addEventListener('click',e=>{let b=e.target.closest('[data-q]');if(!b||marked)return;answers[+b.dataset.q]=+b.dataset.a;drawQuestions();});
+$('submit').onclick=()=>{if(marked)return;if(Object.keys(answers).length!==qs.length){$('result').classList.remove('hidden');$('result').textContent='Please answer all 10 questions. You have answered '+Object.keys(answers).length+' of 10.';return;}marked=true;let n=qs.filter((q,i)=>answers[i]===q[2]).length;drawQuestions();qs.forEach((q,i)=>document.querySelectorAll('[data-q="'+i+'"]').forEach(b=>{if(+b.dataset.a===q[2])b.classList.add('correct');else if(+b.dataset.a===answers[i])b.classList.add('wrong');}));$('result').classList.remove('hidden');$('result').innerHTML='<div class="score">Your score: '+n+'/10 ('+(n*10)+'%)</div><p>'+(n>=8?'Excellent work!':n>=6?'Good effort. Review your mistakes.':'Keep practising and try again.')+'</p><p class="meta">Green shows the correct answer. Red shows an incorrect answer you selected.</p>';$('submit').disabled=true;$('retry').classList.remove('hidden');};
+$('retry').onclick=()=>{answers={};marked=false;drawQuestions();$('result').classList.add('hidden');$('retry').classList.add('hidden');$('submit').disabled=false;};
+$('listen').onclick=()=>speak(passage.join(' '));$('pause').onclick=()=>{if(speechSynthesis.speaking)speechSynthesis.pause();};$('stop').onclick=()=>speechSynthesis.cancel();
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));b.classList.add('active');['read','vocab','quiz'].forEach(id=>$(id).classList.toggle('hidden',id!==b.dataset.tab));if(b.dataset.tab!=='read')speechSynthesis.cancel();});
+drawQuestions();
+</script>
+</body>
+</html>
