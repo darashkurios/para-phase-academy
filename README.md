@@ -1,1 +1,1 @@
-# PARA - Phase Academy Reading Assistant
+PARA - Phase Academy Reading Assistant
